@@ -58,7 +58,7 @@ def load_bars(cfg, refresh=True, start="2017-08-01", now=None):
         since = old.index[-1] if old is not None else pd.Timestamp(start, tz="UTC")
         new = _klines(coin, cfg.bar_hours, int(since.timestamp() * 1000), now_ms)
         df = new if old is None else pd.concat([old, new])
-        df = df[~df.index.duplicated(keep="last")].sort_index()
+        df = df[~df.index.duplicated(keep="last")].sort_index().astype(float)
         df.to_pickle(path)
         return df
 
