@@ -10,3 +10,4 @@
 {"time": 1798380780.6635356, "strategy": "bc1ccd2c0fe8", "event": "order", "coin": "XRP", "qty": -48.0, "price": 0.8023986, "weight": -0.0387, "score": -0.533, "prob_up": 0.398}
 {"time": 1798380780.66364, "strategy": "bc1ccd2c0fe8", "event": "step", "equity": 999.72, "status": "ok", "positions": {"LTC": -0.58, "BCH": -0.14, "SOL": -0.47, "LINK": -3.8, "DOGE": -659.0, "BTC": -0.0006, "AVAX": -5.97, "ADA": -306.0, "XRP": -48.0}}
 {"time": 1798381477.6521635, "strategy": "bc1ccd2c0fe8", "event": "step", "equity": 999.99, "status": "ok", "positions": {"LTC": -0.58, "BCH": -0.14, "SOL": -0.47, "LINK": -3.8, "DOGE": -659.0, "BTC": -0.0006, "AVAX": -5.97, "ADA": -306.0, "XRP": -48.0}}
+{"time": 1798381595.542648, "strategy": "bc1ccd2c0fe8", "event": "step", "equity": 999.99, "status": "ok", "positions": {"LTC": -0.58, "BCH": -0.14, "SOL": -0.47, "LINK": -3.8, "DOGE": -659.0, "BTC": -0.0006, "AVAX": -5.97, "ADA": -306.0, "XRP": -48.0}}
