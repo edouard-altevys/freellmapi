@@ -59,12 +59,14 @@ def ensemble(*signals):
     return np.sign(s).where(s.abs() >= 2, 0)
 
 
-def backtest(p, sig, label):
+def backtest(p, sig, label, start=None):
     r = p.pct_change().shift(-1).fillna(0)                    # rendement simple de t à t+1
     vol = r.rolling(42).std().shift(1).fillna(r.std())        # volatilité réalisée, sans regarder le futur
     w = (sig * LEVERAGE * (0.02 / vol.replace(0, np.nan))).clip(-0.25, 0.25).fillna(0)
     turnover = w.diff().abs().fillna(w.abs())
     pnl = (w * r - turnover * COST).mean(axis=1)              # portefeuille à poids égaux, pas une somme
+    if start:
+        pnl = pnl[pnl.index >= pd.Timestamp(start, tz="UTC")]
     eq = (1 + pnl).cumprod()
     dd = (eq / eq.cummax() - 1).min()
     years = len(pnl) / BARS_PER_YEAR
@@ -75,8 +77,21 @@ def backtest(p, sig, label):
                 pire_baisse=f"{dd:.1%}", sharpe=round(sharpe, 2), moyenne_par_jour=f"{per_day:+.3%}")
 
 
+def holdout(p, start="2025-07-01"):
+    """Règles figées avant de regarder cette période : aucun réglage n'est refait ici."""
+    b, m, t = rule_breakout(p), rule_reversion(p), rule_trend(p)
+    return pd.DataFrame([
+        backtest(p, b, "cassure 30 (hors échantillon)", start),
+        backtest(p, m, "retour moyenne (hors échantillon)", start),
+        backtest(p, t, "croisement 10/50 (hors échantillon)", start),
+        backtest(p, ensemble(b, m, t), "vote (hors échantillon)", start),
+    ])
+
+
 if __name__ == "__main__":
     p = load()
+    print(holdout(p).to_string(index=False))
+    print()
     b = rule_breakout(p)
     m = rule_reversion(p)
     t = rule_trend(p)
