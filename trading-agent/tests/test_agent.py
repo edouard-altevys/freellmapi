@@ -257,3 +257,12 @@ def test_account_gate(w):
     assert not all(ok for _, ok, _ in gate.account(w.bot.broker, 50, True))
     w.bot.step()
     assert not all(ok for _, ok, _ in gate.account(w.bot.broker, 500, True))
+
+
+def test_demo_can_only_reach_the_test_exchange():
+    ex = broker.connect_demo()
+    url = ex.sign("get_positions", ["private"], "GET", {"currency": "USDC"})["url"]
+    assert url.startswith("https://test.deribit.com/")
+    ex.set_sandbox_mode(False)
+    with pytest.raises(ccxt.PermissionDenied):
+        ex.sign("buy", ["private"], "GET", {})

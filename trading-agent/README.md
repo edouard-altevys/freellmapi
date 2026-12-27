@@ -53,6 +53,14 @@ L'agent doit tourner sur une machine allumée en permanence (petit serveur, Rasp
 
 Un stop limite la perte, il ne la garantit pas : lors d'un krach, il peut s'exécuter bien plus bas.
 
+## Compte démo Deribit
+
+`python -m trader demo --capital 1000` passe une décision avec de vrais ordres et de l'argent fictif sur [test.deribit.com](https://test.deribit.com). Ce mode refuse toute autre adresse.
+
+Il vérifie le mécanisme : ordres, stops, lecture des positions. Il ne mesure pas les gains, car les prix de cette bourse de test sont peu réalistes. Les cryptos dont le prix n'y est pas fiable sont ignorées. Pour juger la stratégie, utilisez `paper`.
+
+Il lui faut une clé de test, avec les droits `account:read` et `trade:read_write` et sans accès au portefeuille (`wallet:none`), dans `DERIBIT_TEST_ID` et `DERIBIT_TEST_SECRET`.
+
 ## Passer en argent réel
 
 `live` refuse de démarrer sans au moins 30 jours de simulation régulière, avec une baisse sous 10 % et sans arrêt d'urgence. Changer un réglage ou une règle remet ce compteur à zéro.

@@ -52,6 +52,16 @@ def make_live(cfg, capital):
     return agent.Agent(cfg, b, s, path, cap=capital)
 
 
+def make_demo(cfg, capital):
+    path = STATE / "demo.json"
+    s = agent.read_json(path)
+    capital = s.setdefault("capital", capital)
+    b = broker.Demo(cfg, broker.connect_demo(), s, capital)
+    if b.account_value() <= 0:
+        sys.exit("Le compte de test est vide : ajoutez des USDC fictifs.")
+    return agent.Agent(cfg, b, s, path, cap=capital)
+
+
 def show(checks):
     for name, ok, detail in checks:
         print(f"  {'OK ' if ok else 'NON'}  {name} : {detail}")
@@ -77,7 +87,7 @@ def cmd_backtest(cfg):
 
 
 def cmd_status(cfg):
-    for name in ("paper", "live"):
+    for name in ("paper", "demo", "live"):
         s = agent.read_json(STATE / f"{name}.json")
         if s:
             hist = s["guard"]["history"]
@@ -89,7 +99,8 @@ def main():
     p = argparse.ArgumentParser(prog="trader")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("backtest", help="rejoue le passé")
-    for c, h in (("paper", "simulation en continu"), ("step", "une seule décision simulée")):
+    for c, h in (("paper", "simulation en continu"), ("step", "une seule décision simulée"),
+                 ("demo", "une décision sur le compte démo Deribit")):
         sub.add_parser(c, help=h).add_argument("--capital", type=float, default=1000)
     sub.add_parser("check", help="l'agent est-il prêt pour l'argent réel ?")
     sub.add_parser("live", help="ARGENT RÉEL").add_argument("--capital", type=float, required=True)
@@ -115,7 +126,7 @@ def main():
     elif a.cmd == "resume":
         agent.STOP_FILE.unlink(missing_ok=True)
         agent.PAUSE_FILE.unlink(missing_ok=True)
-        for name in ("paper", "live"):
+        for name in ("paper", "demo", "live"):
             path = STATE / f"{name}.json"
             if agent.read_json(path).get("guard", {}).get("killed"):
                 held = lock(name)  # l'agent doit être arrêté pour lever un arrêt définitif
@@ -124,9 +135,10 @@ def main():
                 agent.write_json(path, s)
                 held.close()
     else:
-        held = lock("live" if a.cmd == "live" else "paper")
-        bot = (make_live if a.cmd == "live" else make_paper)(cfg, a.capital)
-        bot.step() if a.cmd == "step" else bot.run()
+        name = a.cmd if a.cmd in ("live", "demo") else "paper"
+        held = lock(name)
+        bot = {"live": make_live, "demo": make_demo, "paper": make_paper}[name](cfg, a.capital)
+        bot.step() if a.cmd in ("step", "demo") else bot.run()
         held.close()
 
 

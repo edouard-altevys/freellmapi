@@ -1,4 +1,5 @@
-"""Exécution : simulateur (vrais prix, argent fictif) et compte réel Kraken Futures."""
+"""Exécution : simulateur, compte démo Deribit et compte réel Kraken Futures."""
+import base64
 import os
 import time
 
@@ -18,12 +19,20 @@ class Quotes:
 
     def __init__(self, cfg, exchange):
         self.cfg, self.ex = cfg, exchange
+        self.symbols = self.symbol_map(cfg)
         self.ex.load_markets()
+
+    @staticmethod
+    def symbol_map(cfg):
+        return cfg.universe
+
+    def tickers(self):
+        return {c: self.ex.fetch_ticker(s) for c, s in self.symbols.items()}
 
     def quotes(self):
         """{actif: (achat, vente)} ; un actif sans prix fiable est absent."""
         out = {}
-        for coin, t in ((c, self.ex.fetch_ticker(s)) for c, s in self.cfg.universe.items()):
+        for coin, t in self.tickers().items():
             bid, ask = t.get("bid"), t.get("ask")
             if bid and ask and 0 < bid <= ask and ask / bid - 1 < 0.01:
                 out[coin] = (bid, ask)
@@ -31,7 +40,7 @@ class Quotes:
 
     def round(self, coin, qty):
         try:
-            q = float(self.ex.amount_to_precision(self.cfg.universe[coin], abs(qty)))
+            q = float(self.ex.amount_to_precision(self.symbols[coin], abs(qty)))
         except ccxt.InvalidOrder:  # sous la taille minimale
             return 0.0
         return q if qty > 0 else -q
@@ -90,7 +99,7 @@ class Paper(Quotes):
             lows, highs = [bid], [ask]
             if hours > 0.3:
                 for t, _, h, l, *_ in self.ex.fetch_ohlcv(
-                        self.cfg.universe[coin], "15m", since=int(self.s["checked"] * 1000)):
+                        self.symbols[coin], "15m", since=int(self.s["checked"] * 1000)):
                     if t >= self.s["checked"] * 1000:
                         lows.append(l)
                         highs.append(h)
@@ -104,10 +113,12 @@ class Paper(Quotes):
 class Live(Quotes):
     """Compte réel. La bourse fait foi : positions et capital sont relus à chaque passage."""
 
+    STOP_PARAMS = {"triggerSignal": "mark"}
+
     def __init__(self, cfg, exchange, state, capital):
         super().__init__(cfg, exchange)
         self.s, self.capital = state, capital
-        self.by_symbol = {s: c for c, s in cfg.universe.items()}
+        self.by_symbol = {s: c for c, s in self.symbols.items()}
         state.setdefault("start_value", self.account_value())
 
     def account_value(self):
@@ -128,33 +139,76 @@ class Live(Quotes):
 
     def order(self, coin, delta, quote, reduce_only=False):
         params = {"reduceOnly": True} if reduce_only else {}
-        o = self.ex.create_order(self.cfg.universe[coin], "market",
+        o = self.ex.create_order(self.symbols[coin], "market",
                                  "buy" if delta > 0 else "sell", abs(delta), None, params)
         if o.get("status") in ("rejected", "canceled", "expired"):
             raise ccxt.InvalidOrder(f"ordre {coin} refusé : {o.get('info')}")
         return o.get("average") or sum(quote) / 2
 
     def _stops(self, coin):
-        return [o["id"] for o in self.ex.fetch_open_orders(self.cfg.universe[coin])]
+        return [o["id"] for o in self.ex.fetch_open_orders(self.symbols[coin])]
 
     def set_stop(self, coin, qty, stop):
         """Pose le nouveau stop AVANT de retirer l'ancien : jamais de position sans protection."""
         old = self._stops(coin)
-        self.ex.create_order(self.cfg.universe[coin], "market", "sell" if qty > 0 else "buy",
-                             abs(qty), None, {"stopLossPrice": stop, "triggerSignal": "mark"})
+        self.ex.create_order(self.symbols[coin], "market", "sell" if qty > 0 else "buy",
+                             abs(qty), None, {"stopLossPrice": stop, **self.STOP_PARAMS})
         for oid in old:
             self._cancel(coin, oid)
 
     def _cancel(self, coin, oid):
         try:
-            self.ex.cancel_order(oid, self.cfg.universe[coin])
+            self.ex.cancel_order(oid, self.symbols[coin])
         except ccxt.OrderNotFound:
             pass  # déjà exécuté ou annulé
 
     def sync(self, quotes, now):
         """Retire les stops orphelins des positions fermées."""
         held = self.positions()
-        for coin in self.cfg.universe:
+        for coin in self.symbols:
             if coin not in held:
                 for oid in self._stops(coin):
                     self._cancel(coin, oid)
+
+
+TESTNET = "https://test.deribit.com"
+
+
+class DeribitTest(ccxt.deribit):
+    """Bourse de TEST de Deribit : argent fictif, vrais ordres."""
+
+    def sign(self, path, api=["public"], method="GET", params={}):
+        out = super().sign(path, api, method, params)
+        if not out["url"].startswith(TESTNET + "/"):
+            raise ccxt.PermissionDenied("le mode démo ne parle qu'à la bourse de test")
+        if api[0] == "private":  # identifiants simples, remplaçables par le coffre de l'environnement
+            pair = base64.b64encode(f"{self.apiKey}:{self.secret}".encode()).decode()
+            out["headers"] = {"Authorization": f"Basic {pair}"}
+        return out
+
+
+def connect_demo():
+    ex = DeribitTest({
+        "apiKey": os.environ.get("DERIBIT_TEST_ID", "coffre"),
+        "secret": os.environ.get("DERIBIT_TEST_SECRET", "coffre"),
+        "enableRateLimit": True, "rateLimit": 400, "timeout": 20000,
+        "requests_trust_env": True, "verify": os.environ.get("REQUESTS_CA_BUNDLE") or True})
+    ex.set_sandbox_mode(True)
+    return ex
+
+
+class Demo(Live):
+    """Même code que le réel, sur la bourse de test. Sert à vérifier les ordres, pas les gains."""
+
+    STOP_PARAMS = {"trigger": "mark_price", "reduceOnly": True}
+
+    @staticmethod
+    def symbol_map(cfg):
+        return {c: f"{c}/USDC:USDC" for c in cfg.universe}
+
+    def tickers(self):
+        t = self.ex.fetch_tickers(None, {"code": "USDC"})
+        return {c: t[s] for c, s in self.symbols.items() if s in t}
+
+    def account_value(self):
+        return float(self.ex.fetch_balance({"code": "USDC"})["USDC"]["total"] or 0)
