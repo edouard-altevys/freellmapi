@@ -1,0 +1,11 @@
+{"time": 1798380777.3322322, "strategy": "bc1ccd2c0fe8", "event": "status", "status": "ok", "equity": 1000.0}
+{"time": 1798380780.6625772, "strategy": "bc1ccd2c0fe8", "event": "order", "coin": "LTC", "qty": -0.58, "price": 42.698640000000005, "weight": -0.0249, "score": -0.363, "prob_up": 0.422}
+{"time": 1798380780.662875, "strategy": "bc1ccd2c0fe8", "event": "order", "coin": "BCH", "qty": -0.14, "price": 186.04693, "weight": -0.0277, "score": -0.453, "prob_up": 0.431}
+{"time": 1798380780.6629865, "strategy": "bc1ccd2c0fe8", "event": "order", "coin": "SOL", "qty": -0.47, "price": 60.41477750000001, "weight": -0.0285, "score": -0.434, "prob_up": 0.456}
+{"time": 1798380780.663084, "strategy": "bc1ccd2c0fe8", "event": "order", "coin": "LINK", "qty": -3.8, "price": 7.857569250000001, "weight": -0.0299, "score": -0.449, "prob_up": 0.437}
+{"time": 1798380780.6631787, "strategy": "bc1ccd2c0fe8", "event": "order", "coin": "DOGE", "qty": -659.0, "price": 0.048445765, "weight": -0.032, "score": -0.531, "prob_up": 0.443}
+{"time": 1798380780.663265, "strategy": "bc1ccd2c0fe8", "event": "order", "coin": "BTC", "qty": -0.0006, "price": 49758.1085, "weight": -0.0321, "score": -0.469, "prob_up": 0.402}
+{"time": 1798380780.6633744, "strategy": "bc1ccd2c0fe8", "event": "order", "coin": "AVAX", "qty": -5.97, "price": 5.776110500000001, "weight": -0.0345, "score": -0.502, "prob_up": 0.451}
+{"time": 1798380780.663456, "strategy": "bc1ccd2c0fe8", "event": "order", "coin": "ADA", "qty": -306.0, "price": 0.12603195250000002, "weight": -0.0386, "score": -0.593, "prob_up": 0.421}
+{"time": 1798380780.6635356, "strategy": "bc1ccd2c0fe8", "event": "order", "coin": "XRP", "qty": -48.0, "price": 0.8023986, "weight": -0.0387, "score": -0.533, "prob_up": 0.398}
+{"time": 1798380780.66364, "strategy": "bc1ccd2c0fe8", "event": "step", "equity": 999.72, "status": "ok", "positions": {"LTC": -0.58, "BCH": -0.14, "SOL": -0.47, "LINK": -3.8, "DOGE": -659.0, "BTC": -0.0006, "AVAX": -5.97, "ADA": -306.0, "XRP": -48.0}}

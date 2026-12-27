@@ -1,5 +1,7 @@
 data/
-state/
+state/*
+!state/paper.json
+!state/paper.jsonl
 models/
 .venv/
 __pycache__/
