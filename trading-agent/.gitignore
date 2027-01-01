@@ -1,0 +1,9 @@
+data/
+state/*
+!state/paper.json
+!state/paper.jsonl
+models/
+.venv/
+__pycache__/
+.pytest_cache/
+.env
